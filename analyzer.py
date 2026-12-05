@@ -23,6 +23,9 @@ def parse_log(path):
                 accepted[match["ip"]].append(match["user"])
     return failed, accepted
 
+def find_brute_force(failed, threshold):
+    """Return IPs with at least `threshold` failed logins."""
+    return {ip: users for ip, users in failed.items() if len(users) >= threshold}
 
 if __name__ == "__main__":
     failed, accepted = parse_log("sample_auth.log")
