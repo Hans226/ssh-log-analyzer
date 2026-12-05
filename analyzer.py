@@ -27,7 +27,34 @@ def find_brute_force(failed, threshold):
     """Return IPs with at least `threshold` failed logins."""
     return {ip: users for ip, users in failed.items() if len(users) >= threshold}
 
+def find_possible_compromise(brute_force_ips, accepted):
+    """IPs that failed many times and then logged in successfully."""
+    return [ip for ip in brute_force_ips if ip in accepted]
+
+import argparse
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Detect SSH brute-force attempts.")
+    parser.add_argument("logfile", help="path to auth.log")
+    parser.add_argument("-t", "--threshold", type=int, default=5,
+                        help="failed logins to flag an IP (default: 5)")
+    args = parser.parse_args()
+
+    failed, accepted = parse_log(args.logfile)
+    suspicious = find_brute_force(failed, args.threshold)
+
+    print("=== SSH log analysis ===")
+    print(f"Suspicious IPs (>= {args.threshold} failed logins):")
+    if not suspicious:
+        print("  none found")
+    for ip, users in suspicious.items():
+        tried = ", ".join(sorted(set(users)))
+        print(f"  {ip}  failed: {len(users)}  users tried: {tried}")
+
+    for ip in find_possible_compromise(suspicious, accepted):
+        print(f"[!] {ip} logged in successfully after failed attempts - possible compromise!")
+
+
 if __name__ == "__main__":
-    failed, accepted = parse_log("sample_auth.log")
-    print(dict(failed))
-    print(dict(accepted))
+    main()
